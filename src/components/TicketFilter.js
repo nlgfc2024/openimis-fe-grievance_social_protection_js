@@ -71,6 +71,7 @@ function TicketFilter({
 
   return (
     <Grid container className={classes.form}>
+      {isFilterEnabled('code') && (
       <ControlledField
         module={MODULE_NAME}
         id="ticketFilter.ticketCode"
@@ -92,6 +93,26 @@ function TicketFilter({
           </Grid>
                     )}
       />
+      )}
+      {isFilterEnabled('formNumber') && (
+      <ControlledField
+        module={MODULE_NAME}
+        id="ticketFilter.formNumber"
+        field={(
+          <Grid item xs={3} className={classes.item}>
+            <TextInput
+              module={MODULE_NAME}
+              label="ticket.formNumber"
+              name="formNumber"
+              value={filterValue('formNumber')}
+              onChange={(v) => debouncedOnChangeFilter([
+                { id: 'formNumber', value: v, filter: null },
+              ])}
+            />
+          </Grid>
+                    )}
+      />
+      )}
       <ControlledField
         module={MODULE_NAME}
         id="ticketFilter.ticketTitle"
@@ -113,6 +134,44 @@ function TicketFilter({
           </Grid>
                     )}
       />
+      {isFilterEnabled('districtName') && (
+      <ControlledField
+        module={MODULE_NAME}
+        id="ticketFilter.districtName"
+        field={(
+          <Grid item xs={3} className={classes.item}>
+            <TextInput
+              module={MODULE_NAME}
+              label="ticket.districtName"
+              name="districtName"
+              value={filterValue('districtName')}
+              onChange={(v) => debouncedOnChangeFilter([
+                { id: 'districtName', value: v, filter: null },
+              ])}
+            />
+          </Grid>
+                    )}
+      />
+      )}
+      {isFilterEnabled('microCatchment') && (
+      <ControlledField
+        module={MODULE_NAME}
+        id="ticketFilter.microCatchment"
+        field={(
+          <Grid item xs={3} className={classes.item}>
+            <TextInput
+              module={MODULE_NAME}
+              label="ticket.microCatchment"
+              name="microCatchment"
+              value={filterValue('microCatchment')}
+              onChange={(v) => debouncedOnChangeFilter([
+                { id: 'microCatchment', value: v, filter: null },
+              ])}
+            />
+          </Grid>
+                    )}
+      />
+      )}
       <ControlledField
         module={MODULE_NAME}
         id="ticket.reporter"
