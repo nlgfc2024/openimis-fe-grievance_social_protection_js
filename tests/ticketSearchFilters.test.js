@@ -51,4 +51,19 @@ assert.deepStrictEqual(
   [],
 );
 
+assert.deepStrictEqual(
+  buildTicketCustomFilters({
+    districtName: { value: 'Karonga' },
+    customFilters: { filter: 'unexpected filter syntax' },
+  }),
+  ['district_name__icontains__string="Karonga"'],
+);
+
+assert.deepStrictEqual(
+  buildTicketCustomFilters({
+    customFilters: { filter: 'customFilters: invalid-json' },
+  }),
+  [],
+);
+
 console.log('ticketSearchFilters tests passed');

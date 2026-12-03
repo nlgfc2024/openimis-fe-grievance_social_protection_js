@@ -92,6 +92,11 @@ const styles = (theme) => ({
   item: {
     padding: theme.spacing(1),
   },
+  wrappedValue: {
+    display: 'block',
+    overflowWrap: 'anywhere',
+    whiteSpace: 'normal',
+  },
 });
 
 class TicketSearcher extends Component {
@@ -155,6 +160,7 @@ class TicketSearcher extends Component {
   isShowHistory = () => this.state.displayVersion;
 
   filtersToQueryParams = (state) => {
+    this.lastSearchFilters = state.filters;
     const prms = Object.keys(state.filters)
       .filter((f) => !!state.filters[f].filter && f !== 'customFilters')
       .map((f) => state.filters[f].filter);
@@ -173,6 +179,17 @@ class TicketSearcher extends Component {
       prms.push(`orderBy: ["${state.orderBy}"]`);
     }
     return prms;
+  };
+
+  downloadTickets = (parameters) => {
+    const customFilters = buildTicketCustomFilters(this.lastSearchFilters || {});
+    const exportParameters = parameters.filter(
+      (parameter) => !parameter.trim().startsWith('customFilters:'),
+    );
+    if (customFilters.length) {
+      exportParameters.push(`customFilters: ${JSON.stringify(customFilters)}`);
+    }
+    this.props.downloadTickets(exportParameters);
   };
 
   searchResultColumns = () => this.props.grievanceConfig?.searchResultColumns ?? [];
@@ -316,7 +333,7 @@ class TicketSearcher extends Component {
 
     if (typeof value === 'string' || typeof value === 'number') {
       return (
-        <span style={{ display: 'block', overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
+        <span className={this.props.classes.wrappedValue}>
           {value}
         </span>
       );
@@ -458,7 +475,7 @@ class TicketSearcher extends Component {
           onDoubleClick={(i) => !i.clientMutationId && onDoubleClick(i)}
           reset={this.state.reset}
           exportable={enableExport}
-          exportFetch={this.props.downloadTickets}
+          exportFetch={this.downloadTickets}
           exportFields={exportFields}
           exportFieldsColumns={exportFieldsColumns}
           exportFieldLabel={formatMessage(intl, MODULE_NAME, 'export.button')}

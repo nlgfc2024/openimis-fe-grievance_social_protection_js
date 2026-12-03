@@ -16,13 +16,17 @@ export const buildTicketCustomFilters = (filters) => {
   if (advancedFilterQuery) {
     const prefix = 'customFilters:';
     if (!advancedFilterQuery.startsWith(prefix)) {
-      throw new Error('Unexpected advanced grievance filter query format.');
+      return customFilters;
     }
-    const advancedFilters = JSON.parse(advancedFilterQuery.slice(prefix.length).trim());
-    if (!Array.isArray(advancedFilters) || advancedFilters.some((filter) => typeof filter !== 'string')) {
-      throw new Error('Advanced grievance filters must be an array of strings.');
+    try {
+      const advancedFilters = JSON.parse(advancedFilterQuery.slice(prefix.length).trim());
+      if (Array.isArray(advancedFilters)
+          && !advancedFilters.some((filter) => typeof filter !== 'string')) {
+        customFilters.push(...advancedFilters);
+      }
+    } catch (error) {
+      // A stale or malformed saved filter must not prevent the list loading.
     }
-    customFilters.push(...advancedFilters);
   }
 
   return customFilters;
