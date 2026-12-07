@@ -31,7 +31,7 @@ import {
   fetchTicketSummaries, fetchGrievanceConfiguration, downloadTickets,
 } from '../actions';
 import { isEmptyObject, parseJsonExt, applyNumberCircle } from '../utils/utils';
-import { buildTicketCustomFilters } from '../utils/ticketSearchFilters';
+import { buildTicketCustomFilters, buildTicketExportParameters } from '../utils/ticketSearchFilters';
 
 import TicketFilter from './TicketFilter';
 import EnquiryDialog from './EnquiryDialog';
@@ -148,6 +148,9 @@ class TicketSearcher extends Component {
 
   fetch = (prms) => {
     const { showHistoryFilter } = this.state;
+    this.lastSearchCustomFilter = prms.find(
+      (parameter) => parameter.trim().startsWith('customFilters:'),
+    );
     this.setState({ displayVersion: showHistoryFilter });
     this.props.fetchTicketSummaries(
       this.props.modulesManager,
@@ -160,7 +163,6 @@ class TicketSearcher extends Component {
   isShowHistory = () => this.state.displayVersion;
 
   filtersToQueryParams = (state) => {
-    this.lastSearchFilters = state.filters;
     const prms = Object.keys(state.filters)
       .filter((f) => !!state.filters[f].filter && f !== 'customFilters')
       .map((f) => state.filters[f].filter);
@@ -182,14 +184,9 @@ class TicketSearcher extends Component {
   };
 
   downloadTickets = (parameters) => {
-    const customFilters = buildTicketCustomFilters(this.lastSearchFilters || {});
-    const exportParameters = parameters.filter(
-      (parameter) => !parameter.trim().startsWith('customFilters:'),
+    this.props.downloadTickets(
+      buildTicketExportParameters(parameters, this.lastSearchCustomFilter),
     );
-    if (customFilters.length) {
-      exportParameters.push(`customFilters: ${JSON.stringify(customFilters)}`);
-    }
-    this.props.downloadTickets(exportParameters);
   };
 
   searchResultColumns = () => this.props.grievanceConfig?.searchResultColumns ?? [];
@@ -408,7 +405,7 @@ class TicketSearcher extends Component {
   onAdd = () => historyPush(
     this.props.modulesManager,
     this.props.history,
-    "grievanceSocialProtection.route.ticket",
+    'grievanceSocialProtection.route.ticket',
   );
 
   render() {
@@ -423,10 +420,10 @@ class TicketSearcher extends Component {
     const { fields: exportFields, fieldsColumns: exportFieldsColumns } = this.exportFieldsAndColumns();
     const searcherActions = [
       {
-        label: formatMessage(intl, MODULE_NAME, "tickets.searcherAddAction"),
+        label: formatMessage(intl, MODULE_NAME, 'tickets.searcherAddAction'),
         icon: <AddIcon />,
         authorized: this.props.rights.includes(RIGHT_TICKET_ADD),
-        variant: "contained",
+        variant: 'contained',
         onClick: this.onAdd,
       },
     ];

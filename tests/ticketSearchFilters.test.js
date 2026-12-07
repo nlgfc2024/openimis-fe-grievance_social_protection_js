@@ -14,7 +14,7 @@ Function('exports', 'module', 'require', code)(
   require,
 );
 
-const { buildTicketCustomFilters } = moduleUnderTest.exports;
+const { buildTicketCustomFilters, buildTicketExportParameters } = moduleUnderTest.exports;
 
 assert.deepStrictEqual(
   buildTicketCustomFilters({
@@ -64,6 +64,23 @@ assert.deepStrictEqual(
     customFilters: { filter: 'customFilters: invalid-json' },
   }),
   [],
+);
+
+assert.deepStrictEqual(
+  buildTicketExportParameters(
+    ['status: "OPEN"', 'customFilters: ["stale"]', 'fields: ["code"]'],
+    'customFilters: ["district_name__icontains__string=\\"Karonga\\"","location_name__icontains__string=\\"Village A\\""]',
+  ),
+  [
+    'status: "OPEN"',
+    'fields: ["code"]',
+    'customFilters: ["district_name__icontains__string=\\"Karonga\\"","location_name__icontains__string=\\"Village A\\""]',
+  ],
+);
+
+assert.deepStrictEqual(
+  buildTicketExportParameters(['customFilters: ["stale"]', 'fields: ["code"]']),
+  ['fields: ["code"]'],
 );
 
 console.log('ticketSearchFilters tests passed');

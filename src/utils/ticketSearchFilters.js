@@ -31,3 +31,13 @@ export const buildTicketCustomFilters = (filters) => {
 
   return customFilters;
 };
+
+export const buildTicketExportParameters = (parameters, lastCustomFilter) => {
+  const exportParameters = parameters.filter(
+    (parameter) => !parameter.trim().startsWith('customFilters:'),
+  );
+  if (lastCustomFilter) {
+    exportParameters.push(lastCustomFilter);
+  }
+  return exportParameters;
+};
