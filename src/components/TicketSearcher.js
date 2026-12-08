@@ -31,6 +31,7 @@ import {
   fetchTicketSummaries, fetchGrievanceConfiguration, downloadTickets,
 } from '../actions';
 import { isEmptyObject, parseJsonExt, applyNumberCircle } from '../utils/utils';
+import { buildTicketCustomFilters, buildTicketExportParameters } from '../utils/ticketSearchFilters';
 
 import TicketFilter from './TicketFilter';
 import EnquiryDialog from './EnquiryDialog';
@@ -50,16 +51,26 @@ const COLUMN_SORT_FIELD = {
   beneficiary: 'reporter_id',
 };
 
+const COLUMN_WIDTHS = {
+  districtName: '8%',
+  formNumber: '13%',
+  reporterName: '14%',
+  microCatchment: '15%',
+  location: '12%',
+  status: '8%',
+  priority: '8%',
+  attendingStaff: '11%',
+  duration: '6%',
+};
+
 // camelCase config key -> snake_case json_ext key, mirroring the backend's
 // own export column resolver (BE-19) so FE display and export stay aligned.
 const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
 
-// Columns ticketsExport (core's ExportableQueryMixin) can't produce at all:
-// duration/slaState are computed server-side, not reachable via the shared
-// mixin's plain values_list() — see grievance_social_protection/schema.py's
-// _unfold_json_ext / BE-19 notes. Silently dropped from export, not shown
-// as broken columns.
-const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState']);
+// Columns ticketsExport (core's ExportableQueryMixin) can't produce:
+// duration/slaState are computed server-side, and reporterName is resolved
+// through the reporter GenericForeignKey. They are omitted from export.
+const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState', 'reporterName']);
 const DIRECT_MODEL_FIELD_KEYS = new Set([
   'code', 'title', 'status', 'priority', 'category', 'wageAmount', 'dueDate', 'dateCreated', 'description', 'channel',
 ]);
@@ -80,6 +91,11 @@ const styles = (theme) => ({
   },
   item: {
     padding: theme.spacing(1),
+  },
+  wrappedValue: {
+    display: 'block',
+    overflowWrap: 'anywhere',
+    whiteSpace: 'normal',
   },
 });
 
@@ -132,6 +148,9 @@ class TicketSearcher extends Component {
 
   fetch = (prms) => {
     const { showHistoryFilter } = this.state;
+    this.lastSearchCustomFilter = prms.find(
+      (parameter) => parameter.trim().startsWith('customFilters:'),
+    );
     this.setState({ displayVersion: showHistoryFilter });
     this.props.fetchTicketSummaries(
       this.props.modulesManager,
@@ -145,8 +164,12 @@ class TicketSearcher extends Component {
 
   filtersToQueryParams = (state) => {
     const prms = Object.keys(state.filters)
-      .filter((f) => !!state.filters[f].filter)
+      .filter((f) => !!state.filters[f].filter && f !== 'customFilters')
       .map((f) => state.filters[f].filter);
+    const customFilters = buildTicketCustomFilters(state.filters);
+    if (customFilters.length) {
+      prms.push(`customFilters: ${JSON.stringify(customFilters)}`);
+    }
     prms.push(`first: ${state.pageSize}`);
     if (state.afterCursor) {
       prms.push(`after: "${state.afterCursor}"`);
@@ -160,12 +183,19 @@ class TicketSearcher extends Component {
     return prms;
   };
 
+  downloadTickets = (parameters) => {
+    this.props.downloadTickets(
+      buildTicketExportParameters(parameters, this.lastSearchCustomFilter),
+    );
+  };
+
   searchResultColumns = () => this.props.grievanceConfig?.searchResultColumns ?? [];
 
   canEditTickets = () => this.props.rights.includes(RIGHT_TICKET_EDIT);
 
   columnWidths = () => [
-    ...this.searchResultColumns().map((_, index) => {
+    ...this.searchResultColumns().map((column, index) => {
+      if (COLUMN_WIDTHS[column.key]) return COLUMN_WIDTHS[column.key];
       if (index === 0) return '22%';
       if (index === 1) return '16%';
       return undefined;
@@ -264,24 +294,48 @@ class TicketSearcher extends Component {
   };
 
   formatColumnValue = (ticket, column) => {
+    let value;
     switch (column.key) {
       case 'reporter':
       case 'beneficiary':
-        return this.formatReporter(ticket);
+        value = this.formatReporter(ticket);
+        break;
       case 'attendingStaff':
-        return ticket.attendingStaff?.username ?? '';
+        value = ticket.attendingStaff?.username ?? '';
+        break;
+      case 'reporterName': {
+        const firstName = ticket.reporterFirstName ?? '';
+        const lastName = ticket.reporterLastName ?? '';
+        value = firstName === lastName
+          ? firstName
+          : [firstName, lastName].filter(Boolean).join(' ');
+        break;
+      }
       case 'duration':
-        return ticket.durationDays ?? '';
+        value = ticket.durationDays ?? '';
+        break;
       case 'slaState':
-        return ticket.slaState ?? '';
+        value = ticket.slaState ?? '';
+        break;
       case 'location': {
         const jsonExt = parseJsonExt(ticket.jsonExt);
-        return jsonExt.location_name ?? jsonExt.district_name ?? '';
+        value = jsonExt.location_name ?? jsonExt.district_name ?? '';
+        break;
       }
       default:
-        if (ticket[column.key] !== undefined) return ticket[column.key];
-        return parseJsonExt(ticket.jsonExt)[toSnakeCase(column.key)] ?? '';
+        value = ticket[column.key] !== undefined
+          ? ticket[column.key]
+          : parseJsonExt(ticket.jsonExt)[toSnakeCase(column.key)] ?? '';
     }
+
+    if (typeof value === 'string' || typeof value === 'number') {
+      return (
+        <span className={this.props.classes.wrappedValue}>
+          {value}
+        </span>
+      );
+    }
+    return value;
   };
 
   headers = () => [
@@ -351,7 +405,7 @@ class TicketSearcher extends Component {
   onAdd = () => historyPush(
     this.props.modulesManager,
     this.props.history,
-    "grievanceSocialProtection.route.ticket",
+    'grievanceSocialProtection.route.ticket',
   );
 
   render() {
@@ -366,10 +420,10 @@ class TicketSearcher extends Component {
     const { fields: exportFields, fieldsColumns: exportFieldsColumns } = this.exportFieldsAndColumns();
     const searcherActions = [
       {
-        label: formatMessage(intl, MODULE_NAME, "tickets.searcherAddAction"),
+        label: formatMessage(intl, MODULE_NAME, 'tickets.searcherAddAction'),
         icon: <AddIcon />,
         authorized: this.props.rights.includes(RIGHT_TICKET_ADD),
-        variant: "contained",
+        variant: 'contained',
         onClick: this.onAdd,
       },
     ];
@@ -418,7 +472,7 @@ class TicketSearcher extends Component {
           onDoubleClick={(i) => !i.clientMutationId && onDoubleClick(i)}
           reset={this.state.reset}
           exportable={enableExport}
-          exportFetch={this.props.downloadTickets}
+          exportFetch={this.downloadTickets}
           exportFields={exportFields}
           exportFieldsColumns={exportFieldsColumns}
           exportFieldLabel={formatMessage(intl, MODULE_NAME, 'export.button')}
