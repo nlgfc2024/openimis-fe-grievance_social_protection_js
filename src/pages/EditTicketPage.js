@@ -558,7 +558,7 @@ class EditTicketPage extends Component {
         </Grid>
 
         {!propsReadOnly && (
-          <Grid container justify="flex-start" spacing={1} className={classes.item}>
+          <Grid container justify="flex-end" spacing={1} className={classes.item}>
             <Grid item>
               <Button
                 variant="contained"
