@@ -40,6 +40,11 @@ import TicketPrintTemplate from '../components/TicketPrintTemplate';
 import ParticipantPanel from '../components/ParticipantPanel';
 import PartialWagesTaskStatus from '../components/PartialWagesTaskStatus';
 import { parseJsonExt } from '../utils/utils';
+import {
+  BENEFIT_PLAN_TYPE,
+  grievanceMutationError,
+  isBenefitPlanAccessControlEnabled,
+} from '../utils/benefitPlanAccess';
 
 const styles = (theme) => ({
   paper: theme.paper.paper,
@@ -123,8 +128,11 @@ class EditTicketPage extends Component {
       if (mutationError) {
         this.props.coreAlert(
           formatMessage(intl, MODULE_NAME, 'ticket.mutation.error.title'),
-          mutationError.detail || mutationError.message
-            || formatMessage(intl, MODULE_NAME, 'ticket.mutation.update.error'),
+          grievanceMutationError(
+            mutationError,
+            formatMessage(intl, MODULE_NAME, 'ticket.mutation.update.error'),
+            (key) => formatMessage(intl, MODULE_NAME, key),
+          ),
         );
       } else {
         this.props.coreAlert(
@@ -220,6 +228,9 @@ class EditTicketPage extends Component {
       .find((status) => status.code === stateEdited.status)?.terminal;
     const hasWageAmount = stateEdited.wageAmount !== null
       && stateEdited.wageAmount !== undefined && stateEdited.wageAmount !== '';
+    const showBenefitPlanOwnership = isBenefitPlanAccessControlEnabled(
+      this.props.modulesManager,
+    ) && stateEdited.benefitPlan;
 
     return (
       <div className={classes.page}>
@@ -235,6 +246,17 @@ class EditTicketPage extends Component {
                 </Grid>
               </Grid>
               <Grid container className={classes.item}>
+                {showBenefitPlanOwnership && (
+                  <Grid item xs={3} className={classes.item}>
+                    <PublishedComponent
+                      pubRef="socialProtection.BenefitPlanPicker"
+                      withLabel
+                      type={BENEFIT_PLAN_TYPE.EVERY_TYPE}
+                      value={stateEdited.benefitPlan}
+                      readOnly
+                    />
+                  </Grid>
+                )}
                 {unregisteredReporter && (
                   <Grid item xs={12} className={classes.item}>
                     <Typography variant="caption" color="textSecondary">
