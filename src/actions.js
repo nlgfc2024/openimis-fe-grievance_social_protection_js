@@ -73,10 +73,12 @@ export const HOUSEHOLD_MEMBERS_QUERY = `
 // form can show it before the grievance is saved.
 export const REPORTER_DERIVED_FIELDS_QUERY = `
   query GrievanceReporterDerivedFields(
-    $reporterType: String!, $reporterId: String!, $projectId: String, $groupBeneficiaryId: String
+    $reporterType: String!, $reporterId: String!, $benefitPlanId: UUID,
+    $projectId: String, $groupBeneficiaryId: String
   ) {
     grievanceReporterDerivedFields(
       reporterType: $reporterType, reporterId: $reporterId,
+      benefitPlanId: $benefitPlanId,
       projectId: $projectId, groupBeneficiaryId: $groupBeneficiaryId
     )
   }
@@ -112,7 +114,7 @@ export function fetchTicket(mm, filters) {
     'resolution', 'title', 'dateOfIncident', 'dateCreated',
     'attendingStaff {id, username}', 'version', 'isHistory,', 'jsonExt',
     'reporterFirstName', 'reporterLastName', 'reporterDob', 'wageAmount',
-    'durationDays', 'slaState',
+    'durationDays', 'slaState', 'benefitPlan{id, code, name, type}', 'ownershipType',
   ];
   const payload = formatPageQueryWithCount(
     'tickets',
@@ -187,6 +189,7 @@ export function formatTicketGQL(ticket) {
     : ''}
     ${!!ticket.reporterType && !!ticket.reporterType ? `reporterType: "${ticket.reporterType}"` : ''}
     ${formatUnregisteredReporterGQL(ticket)}
+    ${ticket.benefitPlanId ? `benefitPlanId: "${formatGQLString(ticket.benefitPlanId)}"` : ''}
     ${ticket.reporterProjectId ? `reporterProjectId: "${formatGQLString(ticket.reporterProjectId)}"` : ''}
     ${ticket.reporterGroupBeneficiaryId ? `reporterGroupBeneficiaryId: "${formatGQLString(ticket.reporterGroupBeneficiaryId)}"` : ''}
     ${ticket.resolution ? `resolution: "${formatGQLString(ticket.resolution)}"` : ''}
