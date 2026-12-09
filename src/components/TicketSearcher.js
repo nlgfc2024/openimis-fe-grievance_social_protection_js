@@ -2,7 +2,7 @@
 /* eslint-disable no-undef */
 /* eslint-disable react/destructuring-assignment */
 /* eslint-disable class-methods-use-this */
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
 import { injectIntl } from 'react-intl';
@@ -51,18 +51,6 @@ const COLUMN_SORT_FIELD = {
   beneficiary: 'reporter_id',
 };
 
-const COLUMN_WIDTHS = {
-  districtName: '8%',
-  formNumber: '13%',
-  reporterName: '14%',
-  microCatchment: '15%',
-  location: '12%',
-  status: '8%',
-  priority: '8%',
-  attendingStaff: '11%',
-  duration: '6%',
-};
-
 // camelCase config key -> snake_case json_ext key, mirroring the backend's
 // own export column resolver (BE-19) so FE display and export stay aligned.
 const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
@@ -96,6 +84,12 @@ const styles = (theme) => ({
     display: 'block',
     overflowWrap: 'anywhere',
     whiteSpace: 'normal',
+  },
+  results: {
+    '& th, & td': {
+      overflowWrap: 'anywhere',
+      wordBreak: 'break-word',
+    },
   },
 });
 
@@ -194,14 +188,9 @@ class TicketSearcher extends Component {
   canEditTickets = () => this.props.rights.includes(RIGHT_TICKET_EDIT);
 
   columnWidths = () => [
-    ...this.searchResultColumns().map((column, index) => {
-      if (COLUMN_WIDTHS[column.key]) return COLUMN_WIDTHS[column.key];
-      if (index === 0) return '22%';
-      if (index === 1) return '16%';
-      return undefined;
-    }),
-    this.isShowHistory() ? '8%' : undefined,
-    ...(this.canEditTickets() ? ['48px'] : []),
+    ...this.searchResultColumns().map(() => undefined),
+    ...(this.isShowHistory() ? [undefined] : []),
+    ...(this.canEditTickets() ? ['80px'] : []),
   ];
 
   exportFieldsAndColumns = () => {
@@ -340,7 +329,7 @@ class TicketSearcher extends Component {
 
   headers = () => [
     ...this.searchResultColumns().map((column) => column.label),
-    this.isShowHistory() ? 'tickets.version' : '',
+    ...(this.isShowHistory() ? ['tickets.version'] : []),
     ...(this.canEditTickets() ? ['emptyLabel'] : []),
   ];
 
@@ -349,13 +338,13 @@ class TicketSearcher extends Component {
       const field = COLUMN_SORT_FIELD[column.key];
       return field ? [field, true] : null;
     }),
-    ['version', true],
+    ...(this.isShowHistory() ? [['version', true]] : []),
   ];
 
   itemFormatters = () => {
     const formatters = [
       ...this.searchResultColumns().map((column) => (ticket) => this.formatColumnValue(ticket, column)),
-      (ticket) => (this.isShowHistory() ? ticket?.version : null),
+      ...(this.isShowHistory() ? [(ticket) => ticket?.version] : []),
     ];
 
     if (this.canEditTickets()) {
@@ -412,7 +401,7 @@ class TicketSearcher extends Component {
     const {
       intl,
       tickets, ticketsPageInfo, fetchingTickets, fetchedTickets, errorTickets,
-      filterPaneContributionsKey, cacheFiltersKey, onDoubleClick,
+      filterPaneContributionsKey, cacheFiltersKey, onDoubleClick, classes,
     } = this.props;
 
     const count = ticketsPageInfo.totalCount;
@@ -438,7 +427,7 @@ class TicketSearcher extends Component {
     );
 
     return (
-      <>
+      <div className={classes.results}>
         <EnquiryDialog
           open={this.state.enquiryOpen}
           chfid={this.state.chfid}
@@ -490,7 +479,7 @@ class TicketSearcher extends Component {
           setAppliedFiltersRowStructure={this.setAppliedFiltersRowStructure}
           applyNumberCircle={applyNumberCircle}
         />
-      </>
+      </div>
     );
   }
 }
