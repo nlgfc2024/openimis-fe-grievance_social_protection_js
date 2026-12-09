@@ -13,7 +13,7 @@
   "scripts": {
     "build": "rollup -c",
     "start": "rollup -c -w",
-    "test": "node tests/locationFilters.test.js && node tests/grievanceLocationFilters.test.js && node tests/ticketSearchFilters.test.js",
+    "test": "node tests/locationFilters.test.js && node tests/grievanceLocationFilters.test.js && node tests/ticketSearchFilters.test.js && node tests/benefitPlanAccess.test.js && node tests/ticketBenefitPlanPayload.test.js",
     "format": "prettier src -w",
     "prepare": "npm run build"
   },
