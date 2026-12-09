@@ -67,24 +67,12 @@ const COLUMN_WIDTHS = {
 // own export column resolver (BE-19) so FE display and export stay aligned.
 const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
 
-const EXPORT_COLUMNS = [
-  ['status', 'Status'],
-  ['priority', 'Priority'],
-  ['attending_staff__username', 'Officer Assigned'],
-  ['json_ext__form_number', 'HH Form Number'],
-  ['reporter_name', 'Name'],
-  ['json_ext__district_name', 'District'],
-  ['json_ext__group_village_head_name', 'group_village_head_name'],
-  ['json_ext__traditional_authority_name', 'traditional_authority_name'],
-  ['json_ext__micro_catchment', 'Micro-catchment'],
-  ['json_ext__location_name', 'Village'],
-  ['json_ext__days_worked', 'days_worked'],
-  ['json_ext__hotspot_name', 'hotspot_name'],
-  ['json_ext__project_name', 'project_name'],
-  ['json_ext__paid', 'paid'],
-  ['json_ext__national_id', 'national_id'],
-  ['json_ext__resolved_date', 'resolved_date'],
-];
+// These values are computed or obtained through the reporter GenericForeignKey,
+// so the shared exporter cannot retrieve them as database fields.
+const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState', 'reporterName']);
+const DIRECT_MODEL_FIELD_KEYS = new Set([
+  'code', 'title', 'status', 'priority', 'category', 'wageAmount', 'dueDate', 'dateCreated', 'description', 'channel',
+]);
 
 const styles = (theme) => ({
   paper: {
@@ -217,10 +205,33 @@ class TicketSearcher extends Component {
   ];
 
   exportFieldsAndColumns = () => {
-    return {
-      fields: EXPORT_COLUMNS.map(([field]) => field),
-      fieldsColumns: Object.fromEntries(EXPORT_COLUMNS),
-    };
+    const fields = [];
+    const fieldsColumns = {};
+    let needsJsonExt = false;
+
+    this.searchResultColumns().forEach((column) => {
+      const { key, label } = column;
+      if (UNEXPORTABLE_COLUMN_KEYS.has(key)) return;
+
+      const translatedLabel = formatMessage(this.props.intl, MODULE_NAME, label);
+      if (key === 'attendingStaff') {
+        fields.push('attendingStaff.username');
+        fieldsColumns.attending_staff__username = translatedLabel;
+        return;
+      }
+      if (DIRECT_MODEL_FIELD_KEYS.has(key)) {
+        fields.push(key);
+        fieldsColumns[toSnakeCase(key)] = translatedLabel;
+        return;
+      }
+
+      needsJsonExt = true;
+      const jsonExtKey = key === 'location' ? 'location_name' : toSnakeCase(key);
+      fieldsColumns[jsonExtKey] = translatedLabel;
+    });
+
+    if (needsJsonExt) fields.push('json_ext');
+    return { fields, fieldsColumns };
   };
 
   formatReporter = (ticket) => {
