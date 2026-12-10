@@ -55,18 +55,6 @@ const COLUMN_SORT_FIELD = {
   beneficiary: 'reporter_id',
 };
 
-const COLUMN_WIDTHS = {
-  districtName: '8%',
-  formNumber: '13%',
-  reporterName: '14%',
-  microCatchment: '15%',
-  location: '12%',
-  status: '8%',
-  priority: '8%',
-  attendingStaff: '11%',
-  duration: '6%',
-};
-
 const styles = (theme) => ({
   paper: {
     ...theme.paper.paper,
