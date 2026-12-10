@@ -66,24 +66,43 @@ const AUTHORIZATION_ERROR_TRANSLATIONS = {
   'General grievance ownership is invalid.': 'ticket.authorization.ownershipInvalid',
 };
 
-function errorMessages(error) {
+const AUTHORIZATION_ERROR_CODE_TRANSLATIONS = {
+  BENEFIT_PLAN_ACCESS_REQUIRED: 'ticket.authorization.benefitPlanRequired',
+  GENERAL_GRIEVANCE_ACCESS_REQUIRED: 'ticket.authorization.generalRequired',
+  GRIEVANCE_ACCESS_REQUIRED: 'ticket.authorization.grievanceRequired',
+  GRIEVANCE_BENEFIT_PLAN_OWNERSHIP_UNKNOWN: 'ticket.authorization.ownershipUnknown',
+  GENERAL_GRIEVANCE_OWNERSHIP_INVALID: 'ticket.authorization.ownershipInvalid',
+};
+
+function errorDetails(error, inheritedCode) {
   if (!error) return [];
-  if (Array.isArray(error)) return error.flatMap((item) => errorMessages(item));
-  if (typeof error === 'object') return errorMessages(error.detail || error.message);
+  if (Array.isArray(error)) {
+    return error.flatMap((item) => errorDetails(item, inheritedCode));
+  }
+  if (typeof error === 'object') {
+    const code = error.extensions?.code || error.code || inheritedCode;
+    const nested = error.detail ?? error.message;
+    if (nested !== undefined && nested !== null) return errorDetails(nested, code);
+    return code ? [{ code }] : [];
+  }
   const message = String(error).trim();
   if (message.startsWith('[') && message.endsWith(']')) {
     const quotedMessages = [...message.matchAll(/'([^']+)'|"([^"]+)"/g)]
       .map((match) => match[1] || match[2]);
-    if (quotedMessages.length) return quotedMessages;
+    if (quotedMessages.length) {
+      return quotedMessages.map((quotedMessage) => ({ code: inheritedCode, message: quotedMessage }));
+    }
   }
-  return message ? [message] : [];
+  return message ? [{ code: inheritedCode, message }] : [];
 }
 
 export function grievanceMutationError(error, fallback, translate) {
-  const messages = errorMessages(error);
-  if (!messages.length) return fallback;
-  return [...new Set(messages.map((message) => {
-    const translationKey = AUTHORIZATION_ERROR_TRANSLATIONS[message];
-    return translationKey ? translate(translationKey) : message;
+  const details = errorDetails(error);
+  if (!details.length) return fallback;
+  return [...new Set(details.map(({ code, message }) => {
+    const translationKey = AUTHORIZATION_ERROR_CODE_TRANSLATIONS[code]
+      || AUTHORIZATION_ERROR_TRANSLATIONS[message];
+    if (translationKey) return translate(translationKey);
+    return message || fallback;
   }))].join('\n');
 }

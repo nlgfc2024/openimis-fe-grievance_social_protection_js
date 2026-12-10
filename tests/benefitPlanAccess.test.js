@@ -20,6 +20,7 @@ const {
   canSaveTicket,
   clearedBenefitPlanDependents,
   clearedProgrammeSelections,
+  grievanceMutationError,
   isBenefitPlanAccessControlEnabled,
 } = moduleUnderTest.exports;
 
@@ -89,4 +90,58 @@ assert.deepStrictEqual(
   },
 );
 
+const translate = (key) => `translated:${key}`;
+const fallback = 'fallback error';
+
+assert.strictEqual(
+  grievanceMutationError(
+    {
+      message: 'Localized or changed backend text',
+      extensions: { code: 'BENEFIT_PLAN_ACCESS_REQUIRED' },
+    },
+    fallback,
+    translate,
+  ),
+  'translated:ticket.authorization.benefitPlanRequired',
+);
+assert.strictEqual(
+  grievanceMutationError(
+    { detail: { code: 'GRIEVANCE_ACCESS_REQUIRED', message: 'Different text' } },
+    fallback,
+    translate,
+  ),
+  'translated:ticket.authorization.grievanceRequired',
+);
+// Backward compatibility for backend versions that only return English messages.
+assert.strictEqual(
+  grievanceMutationError(
+    "['General grievance access is required.']",
+    fallback,
+    translate,
+  ),
+  'translated:ticket.authorization.generalRequired',
+);
+// Unknown structured codes must not be classified by broad message keywords.
+assert.strictEqual(
+  grievanceMutationError(
+    {
+      message: 'Benefit Plan maintenance failed.',
+      extensions: { code: 'UNRELATED_FAILURE' },
+    },
+    fallback,
+    translate,
+  ),
+  'Benefit Plan maintenance failed.',
+);
+assert.strictEqual(
+  grievanceMutationError(
+    { extensions: { code: 'GENERAL_GRIEVANCE_OWNERSHIP_INVALID' } },
+    fallback,
+    translate,
+  ),
+  'translated:ticket.authorization.ownershipInvalid',
+);
+assert.strictEqual(grievanceMutationError(null, fallback, translate), fallback);
+
+// eslint-disable-next-line no-console
 console.log('benefitPlanAccess tests passed');
