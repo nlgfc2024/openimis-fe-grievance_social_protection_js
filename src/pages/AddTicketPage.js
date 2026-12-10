@@ -14,7 +14,7 @@ import {
 import { Save, Cancel } from '@material-ui/icons';
 import {
   TextInput, NumberInput, journalize, coreAlert, PublishedComponent, FormattedMessage, formatMessage,
-  decodeId, withHistory, withModulesManager, historyPush,
+  withHistory, withModulesManager, historyPush,
 } from '@openimis/fe-core';
 import { createTicket } from '../actions';
 import { EMPTY_STRING, MODULE_NAME } from '../constants';
@@ -31,6 +31,14 @@ import {
   getProjectLocationFilters,
   parseLocationFilters,
 } from '../utils/locationFilters';
+import {
+  BENEFIT_PLAN_TYPE,
+  benefitPlanSelectionChange,
+  canSaveTicket,
+  clearedProgrammeSelections,
+  grievanceMutationError,
+  isBenefitPlanAccessControlEnabled,
+} from '../utils/benefitPlanAccess';
 
 const styles = (theme) => ({
   paper: theme.paper.paper,
@@ -80,8 +88,11 @@ class AddTicketPage extends Component {
       if (mutationError) {
         this.props.coreAlert(
           formatMessage(intl, MODULE_NAME, 'ticket.mutation.error.title'),
-          mutationError.detail || mutationError.message
-            || formatMessage(intl, MODULE_NAME, 'ticket.mutation.create.error'),
+          grievanceMutationError(
+            mutationError,
+            formatMessage(intl, MODULE_NAME, 'ticket.mutation.create.error'),
+            (key) => formatMessage(intl, MODULE_NAME, key),
+          ),
         );
         // The save failed — unlock the form so the operator can correct the
         // data and resubmit without reloading and losing their work.
@@ -106,13 +117,18 @@ class AddTicketPage extends Component {
     && this.state.individualEntryMode === 'manual';
 
   canSave = () => {
-    const { stateEdited, manualIndividual, isSaved } = this.state;
-    if (isSaved || !stateEdited.channel || !stateEdited.title) return false;
-    if (this.isManualIndividual()) {
-      return !!manualIndividual.firstName && !!manualIndividual.lastName;
-    }
-    const needsReporter = ['individual', 'beneficiary', 'user'].includes(stateEdited.reporterType);
-    return !needsReporter || !!stateEdited.reporter;
+    const {
+      stateEdited, manualIndividual, isSaved, grievantType, benefitPlan,
+    } = this.state;
+    return canSaveTicket({
+      enabled: isBenefitPlanAccessControlEnabled(this.props.modulesManager),
+      grievantType,
+      benefitPlan,
+      stateEdited,
+      manualIndividual,
+      isManualIndividual: this.isManualIndividual(),
+      isSaved,
+    });
   };
 
   save = () => {
@@ -129,14 +145,18 @@ class AddTicketPage extends Component {
       ticket.reporterPhone = manualIndividual.phone;
       ticket.reporterNationalId = manualIndividual.nationalId;
     } else if (this.state.grievantType === 'beneficiary') {
-      // The reporter picked through the phase/project/household chain is an
-      // Individual (the grievance model can't hold a GroupBeneficiary). Send the
-      // selected project/household so the backend derives the participant
-      // fields from that exact enrolment, not an unrelated first one.
-      const { project, household } = this.state;
-      ticket.reporterType = 'individual';
-      if (project?.id) ticket.reporterProjectId = project.id;
-      if (household?.id) ticket.reporterGroupBeneficiaryId = toRawId(household.id);
+      const { benefitPlan, project, household } = this.state;
+      const accessControlEnabled = isBenefitPlanAccessControlEnabled(this.props.modulesManager);
+      if (accessControlEnabled && benefitPlan?.id) {
+        ticket.benefitPlanId = toRawId(benefitPlan.id);
+      }
+      if (benefitPlan?.type !== BENEFIT_PLAN_TYPE.INDIVIDUAL) {
+        // Group-programme reporters are household members, represented by an
+        // Individual plus the exact project and GroupBeneficiary context.
+        ticket.reporterType = 'individual';
+        if (project?.id) ticket.reporterProjectId = toRawId(project.id);
+        if (household?.id) ticket.reporterGroupBeneficiaryId = toRawId(household.id);
+      }
     }
     this.props.createTicket(
       ticket,
@@ -162,10 +182,8 @@ class AddTicketPage extends Component {
     this.updateAttribute('reporterType', value);
     this.setState({
       grievantType: value,
-      benefitPlan: null,
+      ...clearedProgrammeSelections(),
       selectedLocations: { ...EMPTY_SELECTED_LOCATIONS },
-      project: null,
-      household: null,
       individualEntryMode: 'existing',
       manualIndividual: {},
     });
@@ -184,13 +202,11 @@ class AddTicketPage extends Component {
   };
 
   updateBenefitPlan = (field, value) => {
-    this.updateAttribute('reporter', null);
-    this.setState({
-      benefitPlan: value,
-      selectedLocations: { ...EMPTY_SELECTED_LOCATIONS },
-      project: null,
-      household: null,
-    });
+    this.setState((state) => benefitPlanSelectionChange(
+      state,
+      value,
+      EMPTY_SELECTED_LOCATIONS,
+    ));
   };
 
   updateLocation = (levelKey, value) => {
@@ -251,6 +267,10 @@ class AddTicketPage extends Component {
       configuredLevels,
       selectedLocations,
     );
+    const benefitPlanAccessControlEnabled = isBenefitPlanAccessControlEnabled(
+      this.props.modulesManager,
+    );
+    const isIndividualBenefitPlan = benefitPlan?.type === BENEFIT_PLAN_TYPE.INDIVIDUAL;
 
     // Claims that carry an amount (category workflow `requires_amount`) — the
     // complainant states it when filing; not mandatory at intake.
@@ -308,7 +328,7 @@ class AddTicketPage extends Component {
                         <PublishedComponent
                           pubRef="individual.IndividualPicker"
                           value={stateEdited.reporter}
-                          label="Complainant"
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                           onChange={(v) => this.updateAttribute('reporter', v)}
                           readOnly={isSaved}
                         />
@@ -384,27 +404,30 @@ class AddTicketPage extends Component {
                         withNull
                         withLabel
                         label={phaseLabel}
-                        type="GROUP"
+                        type={benefitPlanAccessControlEnabled
+                          ? BENEFIT_PLAN_TYPE.EVERY_TYPE
+                          : BENEFIT_PLAN_TYPE.GROUP}
                         value={benefitPlan}
                         onChange={(v) => this.updateBenefitPlan('benefitPlan', v)}
+                        required={benefitPlanAccessControlEnabled}
                         readOnly={isSaved}
                       />
                     </Grid>
-                    {benefitPlan && locationEnabled && (
+                    {benefitPlan && !isIndividualBenefitPlan && locationEnabled && (
                       <GrievanceLocationFilters
                         classes={classes}
                         levels={configuredLevels}
                         selectedLocations={selectedLocations}
-                        benefitPlanId={decodeId(benefitPlan.id)}
+                        benefitPlanId={toRawId(benefitPlan.id)}
                         onChange={this.updateLocation}
                         readOnly={isSaved}
                       />
                     )}
-                    {benefitPlan && (
+                    {benefitPlan && !isIndividualBenefitPlan && (
                       <Grid item xs={3} className={classes.item}>
                         <PublishedComponent
                           pubRef="projectSocialProtection.ProjectPicker"
-                          benefitPlanId={decodeId(benefitPlan.id)}
+                          benefitPlanId={toRawId(benefitPlan.id)}
                           parentLocation={projectLocationFilters.parentLocation}
                           microCatchment={projectLocationFilters.microCatchment}
                           hotspot={projectLocationFilters.hotspot}
@@ -433,8 +456,21 @@ class AddTicketPage extends Component {
                         <HouseholdMemberPicker
                           group={household.group}
                           value={stateEdited.reporter}
-                          label="Complainant"
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                           onChange={(v) => this.updateAttribute('reporter', v)}
+                          readOnly={isSaved}
+                        />
+                      </Grid>
+                    )}
+                    {benefitPlanAccessControlEnabled && isIndividualBenefitPlan && (
+                      <Grid item xs={3} className={classes.item}>
+                        <PublishedComponent
+                          pubRef="socialProtection.BeneficiaryPicker"
+                          value={stateEdited.reporter}
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
+                          onChange={(v) => this.updateAttribute('reporter', v)}
+                          benefitPlan={benefitPlan}
+                          required
                           readOnly={isSaved}
                         />
                       </Grid>
@@ -446,7 +482,7 @@ class AddTicketPage extends Component {
                     <PublishedComponent
                       pubRef="admin.UserPicker"
                       value={stateEdited.reporter}
-                      label="Complainant"
+                      label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                       onChange={(v) => this.updateAttribute('reporter', v)}
                       benefitPlan={benefitPlan}
                       readOnly={isSaved}
@@ -462,8 +498,17 @@ class AddTicketPage extends Component {
                   <ReporterDerivedPanel
                     participantFields={this.props.grievanceConfig?.participantFields}
                     reporter={stateEdited.reporter}
-                    project={grievantType === 'beneficiary' ? project : null}
-                    household={grievantType === 'beneficiary' ? household : null}
+                    reporterType={grievantType === 'beneficiary' && isIndividualBenefitPlan
+                      ? 'beneficiary'
+                      : 'individual'}
+                    benefitPlan={grievantType === 'beneficiary'
+                      && benefitPlanAccessControlEnabled ? benefitPlan : null}
+                    project={grievantType === 'beneficiary' && !isIndividualBenefitPlan
+                      ? project
+                      : null}
+                    household={grievantType === 'beneficiary' && !isIndividualBenefitPlan
+                      ? household
+                      : null}
                   />
                 )}
               </Grid>

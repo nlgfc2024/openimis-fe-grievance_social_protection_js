@@ -12,16 +12,17 @@ import { toRawId } from '../utils/utils';
 // unrelated first enrolment. Both the "existing individual" and household-member
 // flows store an Individual, so the preview is always reporterType 'individual'.
 function ReporterDerivedPanel({
-  participantFields, reporter, project, household,
+  participantFields, reporter, reporterType = 'individual', benefitPlan, project, household,
 }) {
   const reporterId = toRawId(reporter?.id);
+  const benefitPlanId = toRawId(benefitPlan?.id);
   const projectId = toRawId(project?.id);
   const groupBeneficiaryId = toRawId(household?.id);
 
   const { data } = useGraphqlQuery(
     REPORTER_DERIVED_FIELDS_QUERY,
     {
-      reporterType: 'individual', reporterId, projectId, groupBeneficiaryId,
+      reporterType, reporterId, benefitPlanId, projectId, groupBeneficiaryId,
     },
     { skip: !reporterId },
   );
@@ -29,7 +30,7 @@ function ReporterDerivedPanel({
   return (
     <ParticipantPanel
       participantFields={participantFields}
-      reporter={reporter}
+      reporter={reporterType === 'beneficiary' ? reporter?.individual : reporter}
       ticketJsonExt={data?.grievanceReporterDerivedFields}
     />
   );
