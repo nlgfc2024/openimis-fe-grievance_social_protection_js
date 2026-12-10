@@ -14,7 +14,37 @@ Function('exports', 'module', 'require', code)(
   require,
 );
 
-const { buildTicketCustomFilters, buildTicketExportParameters } = moduleUnderTest.exports;
+const {
+  buildTicketCustomFilters,
+  buildTicketExportFieldsAndColumns,
+  buildTicketExportParameters,
+} = moduleUnderTest.exports;
+
+const exportColumns = buildTicketExportFieldsAndColumns(
+  [
+    { key: 'status', label: 'ticket.status' },
+    { key: 'formNumber', label: 'ticket.formNumber' },
+    { key: 'reporterName', label: 'ticket.reporterName' },
+    { key: 'daysWorked', label: 'ticket.daysWorked' },
+    { key: 'duration', label: 'ticket.duration' },
+    { key: 'attendingStaff', label: 'ticket.attendingStaff' },
+  ],
+  (label) => `translated:${label}`,
+);
+assert.deepStrictEqual(exportColumns.fields, [
+  'status',
+  'json_ext__form_number',
+  'reporter_name',
+  'json_ext__days_worked',
+  'attendingStaff.username',
+]);
+assert.deepStrictEqual(exportColumns.fieldsColumns, {
+  status: 'translated:ticket.status',
+  json_ext__form_number: 'translated:ticket.formNumber',
+  reporter_name: 'translated:ticket.reporterName',
+  json_ext__days_worked: 'translated:ticket.daysWorked',
+  attending_staff__username: 'translated:ticket.attendingStaff',
+});
 
 assert.deepStrictEqual(
   buildTicketCustomFilters({
