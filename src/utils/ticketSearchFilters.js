@@ -4,6 +4,45 @@ const JSON_EXT_SEARCH_FIELDS = {
   microCatchment: 'micro_catchment',
 };
 
+const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState']);
+const DIRECT_MODEL_FIELD_KEYS = new Set([
+  'code', 'title', 'status', 'priority', 'category', 'wageAmount', 'dueDate', 'dateCreated', 'description', 'channel',
+]);
+const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
+
+export const buildTicketExportFieldsAndColumns = (columns, translateLabel) => {
+  const fields = [];
+  const fieldsColumns = {};
+
+  columns.forEach(({ key, label }) => {
+    if (UNEXPORTABLE_COLUMN_KEYS.has(key)) return;
+
+    const translatedLabel = translateLabel(label);
+    if (key === 'reporterName') {
+      fields.push('reporter_name');
+      fieldsColumns.reporter_name = translatedLabel;
+      return;
+    }
+    if (key === 'attendingStaff') {
+      fields.push('attendingStaff.username');
+      fieldsColumns.attending_staff__username = translatedLabel;
+      return;
+    }
+    if (DIRECT_MODEL_FIELD_KEYS.has(key)) {
+      fields.push(key);
+      fieldsColumns[toSnakeCase(key)] = translatedLabel;
+      return;
+    }
+
+    const jsonExtKey = key === 'location' ? 'location_name' : toSnakeCase(key);
+    const field = `json_ext__${jsonExtKey}`;
+    fields.push(field);
+    fieldsColumns[field] = translatedLabel;
+  });
+
+  return { fields, fieldsColumns };
+};
+
 export const buildTicketCustomFilters = (filters) => {
   const customFilters = Object.entries(JSON_EXT_SEARCH_FIELDS)
     .filter(([key]) => typeof filters[key]?.value === 'string'

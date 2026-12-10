@@ -31,7 +31,11 @@ import {
   fetchTicketSummaries, fetchGrievanceConfiguration, downloadTickets,
 } from '../actions';
 import { isEmptyObject, parseJsonExt, applyNumberCircle } from '../utils/utils';
-import { buildTicketCustomFilters, buildTicketExportParameters } from '../utils/ticketSearchFilters';
+import {
+  buildTicketCustomFilters,
+  buildTicketExportFieldsAndColumns,
+  buildTicketExportParameters,
+} from '../utils/ticketSearchFilters';
 
 import TicketFilter from './TicketFilter';
 import EnquiryDialog from './EnquiryDialog';
@@ -62,17 +66,6 @@ const COLUMN_WIDTHS = {
   attendingStaff: '11%',
   duration: '6%',
 };
-
-// camelCase config key -> snake_case json_ext key, mirroring the backend's
-// own export column resolver (BE-19) so FE display and export stay aligned.
-const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
-
-// These values are computed or obtained through the reporter GenericForeignKey,
-// so the shared exporter cannot retrieve them as database fields.
-const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState', 'reporterName']);
-const DIRECT_MODEL_FIELD_KEYS = new Set([
-  'code', 'title', 'status', 'priority', 'category', 'wageAmount', 'dueDate', 'dateCreated', 'description', 'channel',
-]);
 
 const styles = (theme) => ({
   paper: {
@@ -204,35 +197,10 @@ class TicketSearcher extends Component {
     ...(this.canEditTickets() ? ['80px'] : []),
   ];
 
-  exportFieldsAndColumns = () => {
-    const fields = [];
-    const fieldsColumns = {};
-    let needsJsonExt = false;
-
-    this.searchResultColumns().forEach((column) => {
-      const { key, label } = column;
-      if (UNEXPORTABLE_COLUMN_KEYS.has(key)) return;
-
-      const translatedLabel = formatMessage(this.props.intl, MODULE_NAME, label);
-      if (key === 'attendingStaff') {
-        fields.push('attendingStaff.username');
-        fieldsColumns.attending_staff__username = translatedLabel;
-        return;
-      }
-      if (DIRECT_MODEL_FIELD_KEYS.has(key)) {
-        fields.push(key);
-        fieldsColumns[toSnakeCase(key)] = translatedLabel;
-        return;
-      }
-
-      needsJsonExt = true;
-      const jsonExtKey = key === 'location' ? 'location_name' : toSnakeCase(key);
-      fieldsColumns[jsonExtKey] = translatedLabel;
-    });
-
-    if (needsJsonExt) fields.push('json_ext');
-    return { fields, fieldsColumns };
-  };
+  exportFieldsAndColumns = () => buildTicketExportFieldsAndColumns(
+    this.searchResultColumns(),
+    (label) => formatMessage(this.props.intl, MODULE_NAME, label),
+  );
 
   formatReporter = (ticket) => {
     const reporter = typeof ticket.reporter === 'object'
