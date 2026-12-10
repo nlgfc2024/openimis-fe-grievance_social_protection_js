@@ -328,7 +328,7 @@ class AddTicketPage extends Component {
                         <PublishedComponent
                           pubRef="individual.IndividualPicker"
                           value={stateEdited.reporter}
-                          label="Complainant"
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                           onChange={(v) => this.updateAttribute('reporter', v)}
                           readOnly={isSaved}
                         />
@@ -456,7 +456,7 @@ class AddTicketPage extends Component {
                         <HouseholdMemberPicker
                           group={household.group}
                           value={stateEdited.reporter}
-                          label="Complainant"
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                           onChange={(v) => this.updateAttribute('reporter', v)}
                           readOnly={isSaved}
                         />
@@ -467,7 +467,7 @@ class AddTicketPage extends Component {
                         <PublishedComponent
                           pubRef="socialProtection.BeneficiaryPicker"
                           value={stateEdited.reporter}
-                          label="Complainant"
+                          label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                           onChange={(v) => this.updateAttribute('reporter', v)}
                           benefitPlan={benefitPlan}
                           required
@@ -482,7 +482,7 @@ class AddTicketPage extends Component {
                     <PublishedComponent
                       pubRef="admin.UserPicker"
                       value={stateEdited.reporter}
-                      label="Complainant"
+                      label={formatMessage(intl, MODULE_NAME, 'ticket.householdMember.label')}
                       onChange={(v) => this.updateAttribute('reporter', v)}
                       benefitPlan={benefitPlan}
                       readOnly={isSaved}
