@@ -6,6 +6,7 @@ import {
   Grid, Checkbox, FormControlLabel,
 } from '@material-ui/core';
 import {
+  SearchFilterOptions,
   withModulesManager,
   Contributions,
   ControlledField,
@@ -299,26 +300,24 @@ function TicketFilter({
         />
       </>
       )}
-      <Grid>
-        <ControlledField
-          module={MODULE_NAME}
-          id="TicketFilter.showHistory"
-          field={(
-            <Grid item xs={2} className={classes.item}>
-              <FormControlLabel
-                control={(
-                  <Checkbox
-                    color="primary"
-                    checked={!!filterValue('showHistory')}
-                    onChange={(event) => onChangeCheckbox('showHistory', event.target.checked)}
-                  />
-                              )}
-                label={formatMessage(intl, MODULE_NAME, 'showHistory')}
-              />
-            </Grid>
-                  )}
-        />
-      </Grid>
+      <ControlledField
+        module={MODULE_NAME}
+        id="TicketFilter.showHistory"
+        field={(
+          <SearchFilterOptions>
+            <FormControlLabel
+              control={(
+                <Checkbox
+                  color="primary"
+                  checked={!!filterValue('showHistory')}
+                  onChange={(event) => onChangeCheckbox('showHistory', event.target.checked)}
+                />
+              )}
+              label={formatMessage(intl, MODULE_NAME, 'showHistory')}
+            />
+          </SearchFilterOptions>
+        )}
+      />
       <Contributions
         filters={filters}
         onChangeFilters={onChangeFilters}
