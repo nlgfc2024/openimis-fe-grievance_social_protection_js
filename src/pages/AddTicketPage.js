@@ -82,7 +82,7 @@ class AddTicketPage extends Component {
         household: null,
       });
     }
-    if (prevPops.submittingMutation && !this.props.submittingMutation) {
+    if (this.state.isSaved && prevPops.submittingMutation && !this.props.submittingMutation) {
       this.props.journalize(this.props.mutation);
       const { intl, mutationError } = this.props;
       if (mutationError) {
@@ -612,6 +612,15 @@ class AddTicketPage extends Component {
         <Grid container justify="flex-end" spacing={1} className={classes.item}>
           <Grid item>
             <Button
+              variant="outlined"
+              startIcon={<Cancel />}
+              onClick={this.goToList}
+            >
+              <FormattedMessage module={MODULE_NAME} id="ticket.cancelButton" />
+            </Button>
+          </Grid>
+          <Grid item>
+            <Button
               variant="contained"
               color="primary"
               startIcon={<Save />}
@@ -619,15 +628,6 @@ class AddTicketPage extends Component {
               disabled={!this.canSave()}
             >
               <FormattedMessage module={MODULE_NAME} id="ticket.saveButton" />
-            </Button>
-          </Grid>
-          <Grid item>
-            <Button
-              variant="outlined"
-              startIcon={<Cancel />}
-              onClick={this.goToList}
-            >
-              <FormattedMessage module={MODULE_NAME} id="ticket.cancelButton" />
             </Button>
           </Grid>
         </Grid>
