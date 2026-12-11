@@ -122,7 +122,8 @@ class EditTicketPage extends Component {
 
   // eslint-disable-next-line no-unused-vars
   componentDidUpdate(prevPops, prevState, snapshort) {
-    if (prevPops.submittingMutation && !this.props.submittingMutation) {
+    if (this.savingTicket && prevPops.submittingMutation && !this.props.submittingMutation) {
+      this.savingTicket = false;
       this.props.journalize(this.props.mutation);
       const { intl, mutationError } = this.props;
       if (mutationError) {
@@ -150,6 +151,8 @@ class EditTicketPage extends Component {
   }
 
   save = () => {
+    if (this.savingTicket || this.redirectAfterAlert || this.props.submittingMutation) return;
+    this.savingTicket = true;
     this.props.updateTicket(
       this.state.stateEdited,
       `updated ticket ${this.state.stateEdited.code}`,
@@ -583,26 +586,28 @@ class EditTicketPage extends Component {
           <Grid container justify="flex-end" spacing={1} className={classes.item}>
             <Grid item>
               <Button
-                variant="contained"
-                color="primary"
-                startIcon={<Save />}
-                onClick={this.save}
-                disabled={
-                  !this.doesTicketChange()
-                  || (stateEdited.status === TICKET_STATUSES.REFERRED && !stateEdited.referredTo)
-                  || (requiresWageAmount && isTerminalStatus && !hasWageAmount)
-                }
-              >
-                <FormattedMessage module={MODULE_NAME} id="ticket.updateButton" />
-              </Button>
-            </Grid>
-            <Grid item>
-              <Button
                 variant="outlined"
                 startIcon={<Cancel />}
                 onClick={this.goToList}
               >
                 <FormattedMessage module={MODULE_NAME} id="ticket.cancelButton" />
+              </Button>
+            </Grid>
+            <Grid item>
+              <Button
+                variant="contained"
+                color="primary"
+                startIcon={<Save />}
+                onClick={this.save}
+                disabled={
+                  this.props.submittingMutation
+                  || this.redirectAfterAlert
+                  || !this.doesTicketChange()
+                  || (stateEdited.status === TICKET_STATUSES.REFERRED && !stateEdited.referredTo)
+                  || (requiresWageAmount && isTerminalStatus && !hasWageAmount)
+                }
+              >
+                <FormattedMessage module={MODULE_NAME} id="ticket.updateButton" />
               </Button>
             </Grid>
           </Grid>
