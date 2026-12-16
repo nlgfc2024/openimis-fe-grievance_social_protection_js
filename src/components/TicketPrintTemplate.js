@@ -10,7 +10,7 @@ import { makeStyles } from '@material-ui/styles';
 import {
   useTranslations, useModulesManager,
 } from '@openimis/fe-core';
-import { MODULE_NAME } from '../constants';
+import { EMPTY_STRING, MODULE_NAME } from '../constants';
 
 const useStyles = makeStyles(() => ({
   topHeader: {
