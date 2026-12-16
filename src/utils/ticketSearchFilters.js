@@ -8,7 +8,7 @@ const UNEXPORTABLE_COLUMN_KEYS = new Set(['duration', 'slaState']);
 const DIRECT_MODEL_FIELD_KEYS = new Set([
   'code', 'title', 'status', 'priority', 'category', 'wageAmount', 'dueDate', 'dateCreated', 'description', 'channel',
 ]);
-const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
+export const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
 
 export const buildTicketExportFieldsAndColumns = (columns, translateLabel) => {
   const fields = [];
