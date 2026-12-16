@@ -10,6 +10,10 @@ const DIRECT_MODEL_FIELD_KEYS = new Set([
 ]);
 export const toSnakeCase = (key) => key.replace(/([A-Z])/g, '_$1').toLowerCase();
 
+// The status as the instance's grievance settings name it (e.g. "Closed – invalid"), else its code
+export const ticketStatusLabel = (statuses, code) => (statuses || [])
+  .find((status) => status.code === code)?.label || code || '';
+
 export const buildTicketExportFieldsAndColumns = (columns, translateLabel) => {
   const fields = [];
   const fieldsColumns = {};
