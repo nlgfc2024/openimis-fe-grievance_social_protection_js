@@ -18,6 +18,7 @@ const {
   buildTicketCustomFilters,
   buildTicketExportFieldsAndColumns,
   buildTicketExportParameters,
+  toSnakeCase,
 } = moduleUnderTest.exports;
 
 const exportColumns = buildTicketExportFieldsAndColumns(
@@ -112,5 +113,10 @@ assert.deepStrictEqual(
   buildTicketExportParameters(['customFilters: ["stale"]', 'fields: ["code"]']),
   ['fields: ["code"]'],
 );
+
+// The searcher reads configured json_ext columns with the same key mapping as the export
+assert.strictEqual(toSnakeCase('districtName'), 'district_name');
+assert.strictEqual(toSnakeCase('microCatchment'), 'micro_catchment');
+assert.strictEqual(toSnakeCase('formNumber'), 'form_number');
 
 console.log('ticketSearchFilters tests passed');
