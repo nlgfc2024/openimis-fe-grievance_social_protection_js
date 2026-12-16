@@ -35,6 +35,7 @@ import {
   buildTicketCustomFilters,
   buildTicketExportFieldsAndColumns,
   buildTicketExportParameters,
+  ticketStatusLabel,
   toSnakeCase,
 } from '../utils/ticketSearchFilters';
 
@@ -271,6 +272,9 @@ class TicketSearcher extends Component {
           : [firstName, lastName].filter(Boolean).join(' ');
         break;
       }
+      case 'status':
+        value = ticketStatusLabel(this.props.grievanceConfig?.ticketStatuses, ticket.status);
+        break;
       case 'duration':
         value = ticket.durationDays ?? '';
         break;
