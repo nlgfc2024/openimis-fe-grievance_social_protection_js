@@ -18,6 +18,7 @@ const {
   buildTicketCustomFilters,
   buildTicketExportFieldsAndColumns,
   buildTicketExportParameters,
+  ticketStatusLabel,
   toSnakeCase,
 } = moduleUnderTest.exports;
 
@@ -118,5 +119,13 @@ assert.deepStrictEqual(
 assert.strictEqual(toSnakeCase('districtName'), 'district_name');
 assert.strictEqual(toSnakeCase('microCatchment'), 'micro_catchment');
 assert.strictEqual(toSnakeCase('formNumber'), 'form_number');
+
+// The list shows a status as the grievance settings name it
+const statuses = [{ code: 'IN_PROGRESS', label: 'In progress' }, { code: 'CLOSED', label: 'Closed – invalid' }];
+assert.strictEqual(ticketStatusLabel(statuses, 'CLOSED'), 'Closed – invalid');
+assert.strictEqual(ticketStatusLabel(statuses, 'IN_PROGRESS'), 'In progress');
+assert.strictEqual(ticketStatusLabel(statuses, 'RECEIVED'), 'RECEIVED');
+assert.strictEqual(ticketStatusLabel(undefined, 'OPEN'), 'OPEN');
+assert.strictEqual(ticketStatusLabel(statuses, null), '');
 
 console.log('ticketSearchFilters tests passed');
