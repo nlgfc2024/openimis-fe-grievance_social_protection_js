@@ -35,6 +35,7 @@ import {
   buildTicketCustomFilters,
   buildTicketExportFieldsAndColumns,
   buildTicketExportParameters,
+  toSnakeCase,
 } from '../utils/ticketSearchFilters';
 
 import TicketFilter from './TicketFilter';
